@@ -13,7 +13,6 @@ set(qt_component_list
   "Concurrent"
   "Core5Compat"
   "Sql"
-  "Test"
 )
 
 # When using the vendor build (MXQT_USE_SYSTEM_QT=OFF), Qt is either:

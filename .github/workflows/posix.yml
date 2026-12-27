@@ -92,19 +92,29 @@ jobs:
 
       - name: Download multiplier release
         env:
+          MULTIPLIER_RELEASE: ${{ inputs.multiplier_release }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          folder_name="multiplier-${{ inputs.multiplier_release }}"
+          folder_name="multiplier-${MULTIPLIER_RELEASE}"
           archive_name="${folder_name}.tar.xz"
 
-          gh release download "${{ inputs.multiplier_release }}" \
+          gh release download "${MULTIPLIER_RELEASE}" \
             --repo trailofbits/multiplier
 
           mkdir "${folder_name}"
           tar -xf "${archive_name}" --directory "${folder_name}"
           rm "${archive_name}"
 
-          echo "MULTIPLIER_INSTALL_DIRECTORY=$(pwd)/${folder_name}" >> $GITHUB_ENV
+          # Older Multiplier releases omitted LICENSE from the archive.
+          license_dir="${folder_name}/share/licenses/multiplier"
+          if [[ ! -s "${license_dir}/LICENSE" ]]; then
+            mkdir -p "${license_dir}"
+            gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/trailofbits/multiplier/contents/LICENSE?ref=${MULTIPLIER_RELEASE}" \
+              > "${license_dir}/LICENSE"
+          fi
+
+          echo "MULTIPLIER_INSTALL_DIRECTORY=$(pwd)/${folder_name}" >> "$GITHUB_ENV"
 
       - name: Configure qt-multiplier
         run: |
@@ -149,6 +159,8 @@ jobs:
           cp -a "${MULTIPLIER_INSTALL_DIRECTORY}"/bin/* "${INSTALL_DIR}/bin/"
           cp -a "${MULTIPLIER_INSTALL_DIRECTORY}"/lib/* "${INSTALL_DIR}/lib/"
 
+          cp -a "${MULTIPLIER_INSTALL_DIRECTORY}/share/licenses" "${INSTALL_DIR}/share/"
+
           # The Python extension module (multiplier.cpython-*.so) may be
           # installed under lib/pythonX.Y/site-packages/ or a sub-package
           # directory, but the binary's RPATH only covers the flat lib/.
@@ -176,18 +188,19 @@ jobs:
             libQt6Core5Compat
             libQt6DBus
             libQt6OpenGL
-            libQt6OpenGLWidgets
             libQt6Network
             libQt6XcbQpa
-            libQt6Test
           )
 
           for lib in "${qt_libs[@]}"; do
             cp -a "${qt_lib_dir}/${lib}".so* "${INSTALL_DIR}/lib/" 2>/dev/null || true
           done
 
-          # ICU libraries (Qt runtime dependency)
-          cp -a "${qt_lib_dir}"/libicu*.so* "${INSTALL_DIR}/lib/" 2>/dev/null || true
+          # Bundle the ICU runtime used by Qt, excluding other installed versions and tools.
+          icu_major=$(readelf -d "${qt_lib_dir}/libQt6Core.so.6" |
+            sed -nE 's/.*\[libicuuc\.so\.([0-9]+)\].*/\1/p')
+          : "${icu_major:?Could not identify the ICU version required by Qt Core}"
+          cp -a "${qt_lib_dir}"/libicu{data,i18n,uc}.so."${icu_major}"* "${INSTALL_DIR}/lib/"
 
           # Qt platform and image format plugins
           qt_plugin_dir="/usr/lib/x86_64-linux-gnu/qt6/plugins"
@@ -197,6 +210,8 @@ jobs:
               cp -a "${qt_plugin_dir}/${plugin_type}" "${INSTALL_DIR}/plugins/"
             fi
           done
+
+          bash scripts/bundle-runtime-notices.sh "${INSTALL_DIR}" "${qt_lib_dir}"
 
           # qt.conf tells Qt where to find plugins relative to the binary.
           # Works for both /usr/local (DEB) and custom extract locations (tar.xz).

@@ -93,4 +93,16 @@ if(MXQT_ENABLE_INSTALL)
     DESTINATION "${install_destination}"
     RENAME "LICENSE.txt"
   )
+
+  install(FILES
+    libraries/phantomstyle/src/LICENSE
+    libraries/phantomstyle/src/LICENSE-hsluv-c.md
+    DESTINATION "${install_destination}/licenses/phantomstyle"
+  )
+  install(FILES libraries/qt-advanced-docking-system/src/LICENSE
+    DESTINATION "${install_destination}/licenses/qt-advanced-docking-system"
+  )
+  install(FILES libraries/xxhash/src/LICENSE
+    DESTINATION "${install_destination}/licenses/xxhash"
+  )
 endif()

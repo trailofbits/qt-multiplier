@@ -45,8 +45,8 @@ set(MXQT_QT_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/qt-install" CACHE PATH
     "Directory where Qt will be installed"
 )
 
-# qt-multiplier needs: Core, Gui, Widgets, Concurrent, Core5Compat, Test
-# These come from: qtbase (Core, Gui, Widgets, Concurrent, Test) + qt5compat (Core5Compat)
+# qt-multiplier needs: Core, Gui, Widgets, Concurrent, Core5Compat, Sql
+# These come from: qtbase (Core, Gui, Widgets, Concurrent, Sql) + qt5compat (Core5Compat)
 set(MXQT_QT_MODULES
     "qtbase"
     "qt5compat"

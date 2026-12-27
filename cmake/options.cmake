@@ -31,7 +31,7 @@ set(MXQT_QT_VERSION "v6.8.2" CACHE STRING
 )
 
 # Qt submodules to build. qt-multiplier needs:
-#   qtbase    -> Core, Gui, Widgets, Concurrent, Test
+#   qtbase    -> Core, Gui, Widgets, Concurrent, Sql
 #   qt5compat -> Core5Compat
 set(MXQT_QT_MODULES
     "qtbase"
